@@ -85,6 +85,20 @@ yoto icon list --mine             # list your custom icons
 yoto icon upload ./my-icon.png    # upload custom icon (auto-resizes to 16x16)
 ```
 
+### Groups
+
+Organize cards in your Yoto library into groups (max 20 per family).
+
+```bash
+yoto group list                              # list groups
+yoto group show <groupId>                    # cards in a group
+yoto group create "Bedtime" <cardId>...      # create (cards optional)
+yoto group add <groupId> <cardId>...         # add cards
+yoto group remove <groupId> <cardId>...      # remove cards
+yoto group rename <groupId> "New name"
+yoto group delete <groupId>                  # cards stay in your library
+```
+
 ### Devices
 
 ```bash

@@ -8,6 +8,7 @@ import { registerChapterCommands } from "./cli/chapter.ts";
 import { registerTrackCommands } from "./cli/track.ts";
 import { registerIconCommands } from "./cli/icon.ts";
 import { registerDeviceCommands } from "./cli/devices.ts";
+import { registerGroupCommands } from "./cli/group.ts";
 import { error } from "./utils/output.ts";
 
 const program = new Command();
@@ -24,6 +25,7 @@ registerEntryCommands(program);
 registerChapterCommands(program);
 registerTrackCommands(program);
 registerIconCommands(program);
+registerGroupCommands(program);
 
 program.parseAsync(process.argv).catch((err) => {
   error(err instanceof Error ? err.message : String(err));
