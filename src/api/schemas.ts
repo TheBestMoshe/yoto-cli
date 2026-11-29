@@ -244,6 +244,41 @@ export type DeviceStatus = z.infer<typeof DeviceStatusSchema>;
 export type GetDevicesResponse = z.infer<typeof GetDevicesResponseSchema>;
 export type ApiError = z.infer<typeof ApiErrorSchema>;
 
+// ============ Family Library Group Schemas ============
+// https://yoto.dev/api/family-library-groups/getGroups
+
+export const GroupItemSchema = z.object({
+  contentId: z.string(),
+  addedAt: z.string().optional(),
+});
+
+export const GroupSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    familyId: z.string().optional(),
+    imageId: z.string().optional(),
+    imageUrl: z.string().optional(),
+    items: z.array(GroupItemSchema),
+    cards: z.array(z.object({ cardId: z.string(), title: z.string().optional() }).passthrough()).optional(),
+    createdAt: z.string().optional(),
+    lastModifiedAt: z.string().optional(),
+  })
+  .passthrough();
+
+export const GetGroupsResponseSchema = z.array(GroupSchema);
+export const DeleteGroupResponseSchema = z.object({ id: z.string() }).passthrough();
+
+export type Group = z.infer<typeof GroupSchema>;
+export type GetGroupsResponse = z.infer<typeof GetGroupsResponseSchema>;
+export type DeleteGroupResponse = z.infer<typeof DeleteGroupResponseSchema>;
+
+export interface GroupRequest {
+  name: string;
+  imageId?: string;
+  items: { contentId: string }[];
+}
+
 // ============ Request Types (not validated, just for typing) ============
 
 export interface CreateContentRequest {

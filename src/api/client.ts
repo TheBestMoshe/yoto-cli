@@ -12,6 +12,9 @@ import {
   TranscodedAudioResponseSchema,
   GetDevicesResponseSchema,
   DeviceStatusSchema,
+  GroupSchema,
+  GetGroupsResponseSchema,
+  DeleteGroupResponseSchema,
   type TokenResponse,
   type GetContentResponse,
   type ListContentResponse,
@@ -25,6 +28,10 @@ import {
   type TranscodedAudioResponse,
   type GetDevicesResponse,
   type DeviceStatus,
+  type Group,
+  type GetGroupsResponse,
+  type DeleteGroupResponse,
+  type GroupRequest,
 } from "./schemas.ts";
 
 const AUTH_BASE_URL = "https://login.yotoplay.com";
@@ -38,6 +45,7 @@ export const DEFAULT_SCOPES = [
   "user:content:view", // read playlists (not implied by user:content:manage)
   "user:content:manage", // create/update playlists, entries, chapters, tracks, uploads
   "family:library:view", // required alongside user:content:view to read cards
+  "family:library:manage", // create/update/delete library groups
   "user:icons:manage", // icons
   "family:devices:view", // devices list/status
   "family:devices:control", // device commands
@@ -175,6 +183,16 @@ export class YotoClient {
     return tokens;
   }
 
+  // Yoto answers an expired access token with 403 (not 401), so refresh
+  // proactively when the token is expired or about to expire.
+  private async ensureFreshToken(): Promise<void> {
+    if (!this.accessToken || !this.refreshToken) return;
+    const exp = tokenExpiry(this.accessToken);
+    if (exp !== undefined && exp - Date.now() < 60_000) {
+      await this.refreshAccessToken();
+    }
+  }
+
   // ============ API Request Helper ============
 
   private async apiRequest<T>(
@@ -185,6 +203,7 @@ export class YotoClient {
     if (!this.accessToken) {
       throw new Error("Not authenticated. Please login first.");
     }
+    await this.ensureFreshToken();
 
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
@@ -267,6 +286,37 @@ export class YotoClient {
     });
   }
 
+  // ============ Family Library Groups ============
+  // https://yoto.dev/api/family-library-groups/ (max 20 groups per family)
+
+  async getGroups(): Promise<GetGroupsResponse> {
+    return this.apiRequest("/card/family/library/groups", GetGroupsResponseSchema);
+  }
+
+  async getGroup(groupId: string): Promise<Group> {
+    return this.apiRequest(`/card/family/library/groups/${encodeURIComponent(groupId)}`, GroupSchema);
+  }
+
+  async createGroup(data: GroupRequest): Promise<Group> {
+    return this.apiRequest("/card/family/library/groups", GroupSchema, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateGroup(groupId: string, data: GroupRequest): Promise<Group> {
+    return this.apiRequest(`/card/family/library/groups/${encodeURIComponent(groupId)}`, GroupSchema, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteGroup(groupId: string): Promise<DeleteGroupResponse> {
+    return this.apiRequest(`/card/family/library/groups/${encodeURIComponent(groupId)}`, DeleteGroupResponseSchema, {
+      method: "DELETE",
+    });
+  }
+
   // ============ Icons ============
 
   async getPublicIcons(): Promise<GetPublicIconsResponse> {
@@ -291,6 +341,7 @@ export class YotoClient {
     if (!this.accessToken) {
       throw new Error("Not authenticated. Please login first.");
     }
+    await this.ensureFreshToken();
 
     const params = new URLSearchParams();
     if (options?.autoConvert !== undefined) {
@@ -386,5 +437,15 @@ export class YotoClient {
       method: "POST",
       body: JSON.stringify(command),
     });
+  }
+}
+
+/** Expiry (ms since epoch) from a JWT access token, or undefined if it can't be read. */
+function tokenExpiry(token: string): number | undefined {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString());
+    return typeof payload.exp === "number" ? payload.exp * 1000 : undefined;
+  } catch {
+    return undefined;
   }
 }
